@@ -17,6 +17,12 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
+# Ensure NVIDIA pip package DLLs are on PATH (cuBLAS, etc.)
+_nvidia_base = Path(sys.prefix) / "Lib" / "site-packages" / "nvidia"
+if _nvidia_base.is_dir():
+    for bin_dir in _nvidia_base.glob("*/bin"):
+        os.add_dll_directory(str(bin_dir))
+
 from faster_whisper import WhisperModel
 
 logger = logging.getLogger(__name__)
@@ -290,8 +296,9 @@ def main():
     compute_type = hw["compute_type"]
 
     print(f"Model:   {model_size}")
-    print(f"Device:  {device} ({hw['gpu_name'] or 'CPU'}"
-          f"{f', {hw[\"vram_free_gb\"]}GB free' if hw['vram_free_gb'] else ''})")
+    gpu_label = hw["gpu_name"] or "CPU"
+    vram_info = f", {hw['vram_free_gb']}GB free" if hw["vram_free_gb"] else ""
+    print(f"Device:  {device} ({gpu_label}{vram_info})")
     print(f"Compute: {compute_type}")
     print(f"Output:  {output_dir} ({args.format})")
 
